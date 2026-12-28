@@ -1,7 +1,33 @@
 /* Base typography: monospace everywhere, no web fonts. */
 body {
-  font-family: var(--pico-font-family-monospace);
+  /* Set the variable too: Pico's headings read it instead of inheriting font-family. */
+  --pico-font-family: var(--pico-font-family-monospace);
+  font-family: var(--pico-font-family);
   padding: 1rem;
+}
+
+h1,
+h2 {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+main h2 {
+  font-size: 1.4rem;
+}
+
+main p {
+  max-width: 75ch;
+  text-wrap: pretty;
+}
+
+main details {
+  margin-bottom: 0.5rem;
+}
+
+/* Answer text lines up with the question text inside its box. */
+details > p {
+  padding-inline: var(--pico-form-element-spacing-horizontal);
 }
 
 /* Sticky footer: header/main/footer are #app's children (not body's, since #app is the
@@ -14,8 +40,44 @@ body {
   min-height: calc(100vh - 2rem);
 }
 
+#app > header {
+  padding-block: 1rem;
+}
+
 #app > main {
   flex: 1;
+}
+
+.tagline {
+  margin-top: 0.4rem;
+}
+
+#app > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 2rem;
+  margin-top: 2rem;
+  border-top: var(--pico-border-width) solid var(--pico-muted-border-color);
+}
+
+/* Below Pico's first container breakpoint the padding would let the rule overhang the content. */
+@media (max-width: 575.98px) {
+  #app > footer {
+    width: calc(100% - 2rem);
+    padding-inline: 0;
+  }
+}
+
+#app > footer p {
+  margin: 0;
+  color: var(--pico-muted-color);
+}
+
+#app > footer nav a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 :root {
@@ -24,10 +86,15 @@ body {
      primary color, so reusing it here would silently resolve to Pico blue instead of the
      page background. */
   --chip-fg: #fff;
+  /* Page background, for the gap in the active chip's ring; same reason as --chip-fg. */
+  --chip-gap: #fff;
   /* Real body text color, for use inside <button>: Pico's button rule locally redefines
      --pico-color to its primary-inverse (button label) color, so var(--pico-color) inside
      a button resolves to that, not the page's actual ink color. */
   --ink: #373c44;
+
+  /* Pico's default field border is about 1.5:1; control boundaries need 3:1. */
+  --control-border: #8089a0;
 
   --part-scheme: #9d1750;
   --part-username: #8a4b00;
@@ -42,7 +109,10 @@ body {
 @media (prefers-color-scheme: dark) {
   :root {
     --chip-fg: rgb(19, 22.5, 30.5);
+    --chip-gap: rgb(19, 22.5, 30.5);
     --ink: #c2c7d0;
+
+    --control-border: #6b7488;
 
     --part-scheme: #ff8fb3;
     --part-username: #e8a94a;
@@ -53,6 +123,17 @@ body {
     --part-query: #c3a6ff;
     --part-fragment: #e58fe5;
   }
+}
+
+input,
+textarea {
+  --pico-form-element-border-color: var(--control-border);
+}
+
+/* Quiet resting borders; hover and focus keep Pico's own. */
+.query-table .outline.secondary:not(:hover, :focus),
+summary.outline:not(:hover, :focus) {
+  border-color: var(--control-border);
 }
 
 /* Pico ships no "danger" button variant. Any .outline button also marked .danger gets a
@@ -116,8 +197,10 @@ body {
 
 .input-row button {
   width: auto;
+  /* Fits "Copied", so the input does not resize when the label changes. */
+  min-width: calc(6ch + 2 * var(--pico-form-element-spacing-horizontal) + 2px);
   flex-shrink: 0;
-  min-height: 4.5em;
+  min-height: calc(4.5em + 2 * var(--pico-border-width));
   margin: 0;
   font-size: 1.05rem;
 }
@@ -132,10 +215,10 @@ body {
 .url-input-textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 4.5em;
+  min-height: calc(4.5em + 2 * var(--pico-border-width));
   margin: 0;
   padding: 0.75em 1em;
-  border: var(--pico-border-width) solid var(--pico-form-element-border-color);
+  border: var(--pico-border-width) solid var(--control-border);
   border-radius: var(--pico-border-radius);
   font: inherit;
   font-size: 1.05rem;
@@ -160,17 +243,40 @@ body {
 
 .url-input-textarea {
   position: relative;
+  /* Grow with long URLs; browsers without support keep the scrolling two-line field. */
+  field-sizing: content;
+  max-height: 60vh;
   resize: vertical;
   background: transparent;
   color: transparent;
   caret-color: var(--pico-color);
 }
 
+.url-input-textarea:focus {
+  border-color: var(--pico-form-element-focus-color);
+}
+
+@media (max-width: 767.98px) {
+  .input-row {
+    flex-wrap: wrap;
+  }
+
+  .url-input {
+    flex-basis: 100%;
+  }
+
+  .input-row button {
+    flex: 1;
+    min-height: 0;
+    font-size: 1rem;
+  }
+}
+
 .part-labels {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5em;
-  margin: 0.75em 0;
+  margin: 0.75em 0 1.5em;
 }
 
 .part-labels button {
@@ -200,7 +306,9 @@ body {
 }
 
 .part-labels button[aria-pressed="true"] {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--part-color) 45%, transparent);
+  box-shadow:
+    0 0 0 2px var(--chip-gap),
+    0 0 0 4px var(--part-color);
   font-weight: 700;
 }
 
@@ -240,11 +348,87 @@ body {
   }
 }
 
-/* The horizontal scroll lives on the wrapper, never on the <table> itself: a table with a
-   non-`table` display is exposed as a generic container, which drops the Key/Value column
-   headers' association with their cells. */
-.query-editor {
-  overflow-x: auto;
+/* Table text lines up with the page edge instead of sitting one cell-padding inside it. */
+th:first-child,
+td:first-child {
+  padding-left: 0;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+
+.query-table {
+  margin-bottom: 0;
+}
+
+.query-table th:first-child {
+  width: 35%;
+}
+
+.query-table th:last-child {
+  width: 1%;
+}
+
+/* Pico thickens borders and text through variables that would leak into the button. */
+.query-table tfoot button {
+  --pico-border-width: 0.0625rem;
+  --pico-font-weight: 400;
+  margin: 0.5rem 0 0;
+}
+
+.query-table tfoot td {
+  border-top: 0;
+}
+
+.query-table [role="group"] button {
+  flex: none;
+  width: 3rem;
+  padding-inline: 0;
+}
+
+/* Right-align the last button's tooltip so it cannot widen the page. */
+.query-table [role="group"] button:last-child::before {
+  --pico-tooltip-slide-to: translate(0, -0.25rem);
+  right: 0;
+  left: auto;
+  transform: translate(0, -0.25rem);
+}
+
+/* Narrow screens: key and row actions on one line, value below. The header row is only visually
+   hidden, and every control carries its own accessible name. */
+@media (max-width: 767.98px) {
+  .query-table thead {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .query-table tbody,
+  .query-table tfoot {
+    display: block;
+  }
+
+  .query-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+    border-bottom: var(--pico-border-width) solid var(--pico-table-border-color);
+  }
+
+  .query-table tbody td {
+    padding: 0;
+    border: 0;
+  }
+
+  .query-table tbody td:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
 }
 
 .query-table [role="group"] {
@@ -259,6 +443,14 @@ body {
   white-space: nowrap;
 }
 
+.part-reference {
+  margin-top: 2rem;
+}
+
 .part-reference table {
   font-size: 0.9rem;
+}
+
+.part-reference th:first-child {
+  width: 6rem;
 }

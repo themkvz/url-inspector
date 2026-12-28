@@ -52,6 +52,7 @@ function ExampleButton() {
   return (
     <button
       type="button"
+      class="outline"
       data-track="example_loaded"
       onClick={() => {
         raw.value = EXAMPLE_URL
